@@ -35,7 +35,7 @@ To use a downloaded copy, extract the ZIP and open `JOMAKU/index.html` in a brow
 3. Use **共有する** or **リンクをコピー** to send it through your messaging app.
 4. The recipient opens the link and pulls the cord. The recipient view has no edit or send controls.
 
-The public sharing service is at https://jomaku.sunny-seed-0354.chatgpt.site/. Its source, database schema, and migrations are included in [sharing-server-source.zip](sharing-server-source.zip). It uses a D1-backed Vinext app, bounded encrypted payloads, expiration, CORS checks, and per-IP creation limits. There is no public directory of shared ceremonies.
+The public sharing service is at https://masato-jomaku.pages.dev/. Its source, database schema, and migrations are included in [sharing-server-source.zip](sharing-server-source.zip). The current Pages Functions adapter is in cloudflare/. The original server source uses a D1-backed Vinext app, bounded encrypted payloads, expiration, CORS checks, and per-IP creation limits. There is no public directory of shared ceremonies.
 
 ## 日本語
 

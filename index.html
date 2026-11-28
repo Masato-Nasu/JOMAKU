@@ -340,7 +340,7 @@ function createCloth(canvas, image, ready){
   // A lightweight offline shell when hosted using HTTPS. It also runs directly as a local file.
   
   updateState(false);
-  const SHARE_ORIGIN='https://jomaku.sunny-seed-0354.chatgpt.site';
+  const SHARE_ORIGIN='https://masato-jomaku.pages.dev';
   const sendBtn=document.getElementById('sendBtn'),shareDialog=document.getElementById('shareDialog'),shareStatus=document.getElementById('shareStatus'),shareUrl=document.getElementById('shareUrl'),copyShare=document.getElementById('copyShare'),nativeShare=document.getElementById('nativeShare'),shareActions=document.getElementById('shareActions'),pageStatus=document.getElementById('pageStatus');
   let cachedShare=null,sharePending=false;
   const base64url=bytes=>{let s='';for(let i=0;i<bytes.length;i+=8192)s+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');};
