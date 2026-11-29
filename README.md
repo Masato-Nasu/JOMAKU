@@ -56,3 +56,7 @@ Audio files are embedded in the HTML. The trumpet fanfare and applause are CC0 a
 ## Deploy to GitHub Pages
 
 Publish the `main` branch, root (`/`) folder, from **Settings → Pages**. No build is required.
+
+## 以前の共有URLをお持ちの方へ
+
+旧Sitesの共有URLから、新しい共有URLを端末内で作成できます。受け取ったURLを `#` 以降も含めて入力してください。 [共有リンクの引き継ぎ](https://masato-nasu.github.io/JOMAKU/legacy-links.html)
