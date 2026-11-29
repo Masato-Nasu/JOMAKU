@@ -1,0 +1,28 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'"><title>共有リンクの引き継ぎ | MASATO LAB</title>
+<style>body{max-width:38rem;margin:8vh auto;padding:0 1.2rem;font:1rem/1.65 system-ui}input{width:100%;box-sizing:border-box;padding:.65rem}button{margin:.7rem 0;padding:.5rem 1rem}</style>
+<h1>共有リンクの引き継ぎ</h1><p>以前受け取ったJOMAKUまたはKUSUDAMAの共有URLを、CloudflareのURLに変換します。変換はこの端末内で完結します。</p>
+<label>元の共有URL<input id="source" type="password" autocomplete="off" spellcheck="false"></label><button id="convert">変換する</button><p id="message" role="status"></p><label>新しい共有URL<input id="result" readonly></label>
+<p>KUSUDAMAをすでに開封した場合は、元の端末の「外部ブラウザ」用リンクに含まれる開封情報が必要な場合があります。送信者の履歴は引き継ぎの対象外です。</p>
+<script>
+const hosts = new Map([
+ ['jomaku.sunny-seed-0354.chatgpt.site','masato-jomaku.pages.dev'],
+ ['kusudama.sunny-seed-0354.chatgpt.site','masato-kusudama.pages.dev']
+]);
+const source=document.querySelector('#source'),result=document.querySelector('#result'),message=document.querySelector('#message');
+source.oninput=()=>{result.value='';message.textContent=''};
+document.querySelector('#convert').onclick=()=>{
+ result.value='';
+ try{
+  const u=new URL(source.value.trim()),host=hosts.get(u.hostname);
+  if(!host||u.protocol!=='https:'||u.port||u.username||u.password||u.pathname!=='/') throw Error();
+  if(host==='masato-jomaku.pages.dev'){
+   if(u.search||!/^#j=[\w-]{24}\.[\w-]{43}$/.test(u.hash)) throw Error();
+  }else{
+   const keys=Array.from(u.searchParams.keys());
+   const ids=keys.filter(k=>k==='gift'||k==='status');
+   if(ids.length!==1||keys.some(k=>k!=='gift'&&k!=='status'&&k!=='openExternalBrowser')||!/^[a-f0-9]{48}$/.test(u.searchParams.get(ids[0]))||!/^#[a-f0-9]{48}(~[a-f0-9]{48})?$/.test(u.hash))throw Error();
+  }
+  u.hostname=host;result.value=u.href;source.value='';result.select();message.textContent='変換しました。新しいURLをコピーしてご利用ください。';
+ }catch{message.textContent='元の共有URLを、#以降も含めて貼り付けてください。'}
+};
+</script></html>
