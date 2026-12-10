@@ -11,14 +11,19 @@ export function encode(bytes: Uint8Array) { return btoa(String.fromCharCode(...b
 async function boundedJson(request: Request) {
   if(Number(request.headers.get('content-length'))>500000)throw new Error('SIZE');
   const reader=request.body?.getReader();if(!reader)throw new Error('BODY');
-  const chunks:Uint8Array[]=[];let size=0;
-  while(true){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>500000){await reader.cancel();throw new Error('SIZE');}chunks.push(value);}
-  const bytes=new Uint8Array(size);let offset=0;for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.length;}return JSON.parse(new TextDecoder().decode(bytes));
+  const bytes=new Uint8Array(500000);let size=0;
+  try{
+    while(true){const {done,value}=await reader.read();if(done)break;
+      if(size+value.byteLength>bytes.length){await reader.cancel().catch(()=>{});throw new Error('SIZE');}
+      bytes.set(value,size);size+=value.byteLength;
+    }
+    return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes.subarray(0,size)));
+  }finally{reader.releaseLock();}
 }
 export async function create(request: Request) {
   const origin=request.headers.get('origin');if(origin&&!origins.has(origin))return json(request,{error:'許可されていない送信元です。'},403);
-  if(!request.headers.get('content-type')?.includes('application/json'))return json(request,{error:'JSON形式で送信してください。'},415);
-  let data;try{data=await boundedJson(request);}catch(e){return json(request,{error:e instanceof Error&&e.message==='SIZE'?'写真が大きすぎます。':'共有データを確認してください。'},400);}
+  if(request.headers.get('content-type')?.split(';')[0].trim().toLowerCase()!=='application/json')return json(request,{error:'JSON形式で送信してください。'},415);
+  let data;try{data=await boundedJson(request);}catch(e){const oversized=e instanceof Error&&e.message==='SIZE';return json(request,{error:oversized?'写真が大きすぎます。':'共有データを確認してください。'},oversized?413:400);}
   if(data?.v!==1||typeof data.ciphertext!=='string'||data.ciphertext.length<24||data.ciphertext.length>440000||!/^[A-Za-z0-9_-]+$/.test(data.ciphertext)||typeof data.iv!=='string'||!/^[A-Za-z0-9_-]{16}$/.test(data.iv))return json(request,{error:'共有データを確認してください。'},400);
   if(!env.DB)return json(request,{error:'共有の保存先を準備中です。'},503);
   try{
@@ -27,13 +32,14 @@ export async function create(request: Request) {
     const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('jomaku:'+ip));
     const limitId=encode(new Uint8Array(digest));
     const limit=await env.DB.prepare('INSERT INTO share_limits (id, window, count) VALUES (?, ?, 1) ON CONFLICT(id) DO UPDATE SET count=CASE WHEN window=excluded.window THEN count+1 ELSE 1 END, window=excluded.window RETURNING count').bind(limitId,window).first<{count:number}>();
-    if((limit?.count||0)>30)return json(request,{error:'共有リンクの作成が続いています。時間をおいてお試しください。'},429);
+    if(!limit||!Number.isSafeInteger(limit.count)||limit.count<1)return json(request,{error:'共有の保存先を準備中です。'},503);
+    if(limit.count>30)return json(request,{error:'共有リンクの作成が続いています。時間をおいてお試しください。'},429);
     const id=encode(crypto.getRandomValues(new Uint8Array(18))),expiresAt=now+TTL;
     await env.DB.prepare('INSERT INTO shares (id, ciphertext, iv, created_at, expires_at) VALUES (?, ?, ?, ?, ?)').bind(id,data.ciphertext,data.iv,now,expiresAt).run();
     // Cleanup is bounded; expired records are never returned even if cleanup is delayed.
-    await env.DB.batch([env.DB.prepare('DELETE FROM shares WHERE id IN (SELECT id FROM shares WHERE expires_at < ? LIMIT 50)').bind(now),env.DB.prepare('DELETE FROM share_limits WHERE id IN (SELECT id FROM share_limits WHERE window < ? LIMIT 50)').bind(window-24)]);
+    try{await env.DB.batch([env.DB.prepare('DELETE FROM shares WHERE id IN (SELECT id FROM shares WHERE expires_at < ? LIMIT 50)').bind(now),env.DB.prepare('DELETE FROM share_limits WHERE id IN (SELECT id FROM share_limits WHERE window < ? LIMIT 50)').bind(window-24)]);}catch{console.error('JOMAKU_CLEANUP_FAILED');}
     return json(request,{v:1,id,expiresAt},201);
-  }catch(e){console.error('Share storage error',e instanceof Error?e.message:'unknown');return json(request,{error:'共有リンクを保存できませんでした。もう一度お試しください。'},503);}
+  }catch{console.error('JOMAKU_STORAGE_FAILED');return json(request,{error:'共有リンクを保存できませんでした。もう一度お試しください。'},503);}
 }
 export async function read(request:Request,id:string){
   if(!/^[A-Za-z0-9_-]{24}$/.test(id))return json(request,{error:'リンクが正しくありません。'},400);
