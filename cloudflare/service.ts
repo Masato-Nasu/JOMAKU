@@ -1,6 +1,6 @@
 import { env } from 'cloudflare:workers';
 const TTL = 90 * 86400 * 1000;
-const origins = new Set(['https://masato-nasu.github.io', 'https://masato-jomaku.pages.dev', 'null']);
+const origins = new Set(['https://masato-nasu.github.io', 'https://masato-jomaku.pages.dev', 'https://jomaku.masato-lab.com', 'null']);
 export function cors(request: Request) {
   const origin = request.headers.get('origin');
   return { 'Access-Control-Allow-Origin': origin && origins.has(origin) ? origin : 'https://masato-jomaku.pages.dev', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type', 'Vary': 'Origin', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };

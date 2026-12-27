@@ -340,14 +340,16 @@ function createCloth(canvas, image, ready){
   // A lightweight offline shell when hosted using HTTPS. It also runs directly as a local file.
   
   updateState(false);
-  const SHARE_ORIGIN='https://masato-jomaku.pages.dev';
+  const SHARE_ORIGIN='https://jomaku.masato-lab.com';
+  const LEGACY_SHARE_ORIGIN='https://masato-jomaku.pages.dev';
+  const API_ORIGIN=location.origin===SHARE_ORIGIN?SHARE_ORIGIN:LEGACY_SHARE_ORIGIN;
   const sendBtn=document.getElementById('sendBtn'),shareDialog=document.getElementById('shareDialog'),shareStatus=document.getElementById('shareStatus'),shareUrl=document.getElementById('shareUrl'),copyShare=document.getElementById('copyShare'),nativeShare=document.getElementById('nativeShare'),shareActions=document.getElementById('shareActions'),pageStatus=document.getElementById('pageStatus');
   let cachedShare=null,sharePending=false;
   const base64url=bytes=>{let s='';for(let i=0;i<bytes.length;i+=8192)s+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');};
   function decode64(s){if(!/^[A-Za-z0-9_-]+$/.test(s))throw Error('リンクが正しくありません。');const b=atob(s.replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,ch=>ch.charCodeAt(0));}
   async function requestShare(path,options={}){
     const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),20000);
-    try{const r=await fetch(SHARE_ORIGIN+path,{...options,signal:controller.signal,credentials:'omit',referrerPolicy:'no-referrer'});let data;try{data=await r.json();}catch{throw Error('共有機能に接続できませんでした。通信を確認してお試しください。');}if(!r.ok)throw Error(data.error||'共有機能に接続できませんでした。');return data;}
+    try{const r=await fetch(API_ORIGIN+path,{...options,signal:controller.signal,credentials:'omit',referrerPolicy:'no-referrer'});let data;try{data=await r.json();}catch{throw Error('共有機能に接続できませんでした。通信を確認してお試しください。');}if(!r.ok)throw Error(data.error||'共有機能に接続できませんでした。');return data;}
     catch(e){if(e.name==='AbortError')throw Error('通信に時間がかかっています。もう一度お試しください。');throw e;}finally{clearTimeout(timer);}
   }
   async function sharePhoto(){

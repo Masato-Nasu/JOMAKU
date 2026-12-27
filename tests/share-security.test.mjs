@@ -33,10 +33,11 @@ test('rejects disguised media type, untrusted origin, invalid UTF-8 and oversize
  assert.equal(calls.length,0);
 });
 test('encrypted link creation still works for browser and downloaded local HTML',async()=>{
- for(const o of [origin,'null']){
+ for(const o of [origin,'https://masato-jomaku.pages.dev','https://jomaku.masato-lab.com','null']){
   const calls=fixture();
   const response=await service.create(req(undefined,{Origin:o,'Content-Type':'application/json; charset=utf-8'}));
   assert.equal(response.status,201);
+  assert.equal(response.headers.get('Access-Control-Allow-Origin'),o);
   assert.equal(response.headers.get('Cache-Control'),'no-store');
   assert.match((await response.json()).id,/^[A-Za-z0-9_-]{24}$/);
   assert.equal(calls.filter(c=>c.sql.startsWith('INSERT INTO shares')).length,1);
@@ -61,4 +62,12 @@ test('storage failures do not expose private error details',async()=>{
  const response=await service.create(req());
  assert.equal(response.status,503);
  assert.doesNotMatch(await response.text(),/private fixture detail/);
+});
+
+test('custom-domain preflight allows exact origin but not arbitrary subdomains',()=>{
+ for(const o of ['https://jomaku.masato-lab.com','https://masato-jomaku.pages.dev','https://untrusted.masato-lab.com']) {
+  const response=service.options(new Request('https://jomaku.masato-lab.com/api/shares',{method:'OPTIONS',headers:{Origin:o}}));
+  assert.equal(response.status,204);
+  assert.equal(response.headers.get('Access-Control-Allow-Origin'),o==='https://untrusted.masato-lab.com'?'https://masato-jomaku.pages.dev':o);
+ }
 });
